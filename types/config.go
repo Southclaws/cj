@@ -29,6 +29,8 @@ type Config struct {
 	ReadmeGithubRepository string        `split_words:"true" required:"true" default:"discord-rules"`   // the readme repository name
 	ReadmeFileName         string        `split_words:"true" required:"true" default:"README.md"`       // the file name from readme in repository
 
+	DiscordMessageContentEnabled bool `split_words:"true" default:"true"`
+
 	AdministrativeChannel string `split_words:"true" required:"false"` // DEPRECATED
 	Admin                 string `split_words:"true" required:"false"` // DEPRECATED
 

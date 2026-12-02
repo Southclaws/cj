@@ -28,21 +28,7 @@ func (app *App) ConnectDiscord() (err error) {
 	if err != nil {
 		return
 	}
-	app.discordClient = discord.New(s, *app.config)
-
-	app.discordClient.S.AddHandler(app.onReady)
-	app.discordClient.S.AddHandler(app.onMessage)
-	app.discordClient.S.AddHandler(app.onJoin)
-	app.discordClient.S.AddHandler(app.onReactionAdd)
-	app.discordClient.S.AddHandler(app.onReactionRemove)
-
-	intent := discordgo.MakeIntent(
-		discordgo.IntentsAllWithoutPrivileged |
-			discordgo.IntentsGuildMembers |
-			discordgo.IntentsMessageContent,
-	)
-
-	app.discordClient.S.Identify.Intents = intent
+	app.configureDiscord(s)
 
 	err = app.discordClient.S.Open()
 	if err != nil {
@@ -58,6 +44,23 @@ func (app *App) ConnectDiscord() (err error) {
 	app.discordClient.S.UpdateGameStatus(0, fmt.Sprintf("Open Multiplayer | 🐧 R.I.P. - %s", app.config.Version))
 
 	return
+}
+
+func (app *App) configureDiscord(s *discordgo.Session) {
+	app.discordClient = discord.New(s, *app.config)
+
+	s.Identify.Intents = discordgo.IntentsAllWithoutPrivileged | discordgo.IntentsGuildMembers
+	if app.config.DiscordMessageContentEnabled {
+		s.Identify.Intents |= discordgo.IntentsMessageContent
+		s.AddHandler(app.onMessage)
+	} else {
+		zap.L().Info("Discord Message Content Intent disabled. Keyword replies, ad moderation, and chat logging are paused.")
+	}
+
+	s.AddHandler(app.onReady)
+	s.AddHandler(app.onJoin)
+	s.AddHandler(app.onReactionAdd)
+	s.AddHandler(app.onReactionRemove)
 }
 
 // nolint:gocyclo
@@ -127,9 +130,8 @@ func (app *App) onMessage(s *discordgo.Session, event *discordgo.MessageCreate) 
 }
 
 func (app *App) onReactionAdd(s *discordgo.Session, event *discordgo.MessageReactionAdd) {
-	message, err := app.storage.GetMessageByID(event.MessageID)
-	if err != nil || message.DiscordUserID == "" || message.DiscordUserID == event.UserID {
-		// Message likely just doesn't exists in the DB, or is from the user themselves
+	authorID := app.reactionMessageAuthor(s, event.MessageReaction)
+	if authorID == "" || authorID == event.UserID {
 		return
 	}
 
@@ -137,16 +139,15 @@ func (app *App) onReactionAdd(s *discordgo.Session, event *discordgo.MessageReac
 	if strings.Contains(emoji, ":") {
 		emoji = fmt.Sprintf("<:%s>", emoji)
 	}
-	err = app.storage.AddEmojiReactionToUser(message.DiscordUserID, emoji)
+	err := app.storage.AddEmojiReactionToUser(authorID, emoji)
 	if err != nil {
 		zap.L().Debug("Error: ", zap.Error(err))
 	}
 }
 
 func (app *App) onReactionRemove(s *discordgo.Session, event *discordgo.MessageReactionRemove) {
-	message, err := app.storage.GetMessageByID(event.MessageID)
-	if err != nil || message.DiscordUserID == "" || message.DiscordUserID == event.UserID {
-		// Message likely just doesn't exists in the DB, or is from the user themselves
+	authorID := app.reactionMessageAuthor(s, event.MessageReaction)
+	if authorID == "" || authorID == event.UserID {
 		return
 	}
 
@@ -154,10 +155,32 @@ func (app *App) onReactionRemove(s *discordgo.Session, event *discordgo.MessageR
 	if strings.Contains(emoji, ":") {
 		emoji = fmt.Sprintf("<:%s>", emoji)
 	}
-	err = app.storage.RemoveEmojiReactionFromUser(message.DiscordUserID, emoji)
+	err := app.storage.RemoveEmojiReactionFromUser(authorID, emoji)
 	if err != nil {
 		zap.L().Debug("Error: ", zap.Error(err))
 	}
+}
+
+func (app *App) reactionMessageAuthor(s *discordgo.Session, event *discordgo.MessageReaction) string {
+	log, err := app.storage.GetMessageByID(event.MessageID)
+	if err == nil && log.DiscordUserID != "" {
+		return log.DiscordUserID
+	}
+
+	if app.config.DiscordMessageContentEnabled || (event.GuildID != "" && event.GuildID != app.config.GuildID) {
+		return ""
+	}
+
+	// Discord still provides the author when message content is unavailable.
+	msg, err := s.ChannelMessage(event.ChannelID, event.MessageID)
+	if err != nil || msg == nil || msg.Author == nil || msg.Author.Bot {
+		return ""
+	}
+	if app.config.DebugUser != "" && msg.Author.ID != app.config.DebugUser {
+		return ""
+	}
+
+	return msg.Author.ID
 }
 
 func (app *App) onJoin(s *discordgo.Session, event *discordgo.GuildMemberAdd) {
