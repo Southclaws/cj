@@ -49,7 +49,11 @@ func (app *App) ConnectDiscord() (err error) {
 func (app *App) configureDiscord(s *discordgo.Session) {
 	app.discordClient = discord.New(s, *app.config)
 
-	s.Identify.Intents = discordgo.IntentsAllWithoutPrivileged | discordgo.IntentsGuildMembers
+	s.Identify.Intents = discordgo.IntentsAllWithoutPrivileged
+	if app.config.DiscordGuildMembersEnabled {
+		s.Identify.Intents |= discordgo.IntentsGuildMembers
+		s.AddHandler(app.onJoin)
+	}
 	if app.config.DiscordMessageContentEnabled {
 		s.Identify.Intents |= discordgo.IntentsMessageContent
 		s.AddHandler(app.onMessage)
@@ -58,7 +62,6 @@ func (app *App) configureDiscord(s *discordgo.Session) {
 	}
 
 	s.AddHandler(app.onReady)
-	s.AddHandler(app.onJoin)
 	s.AddHandler(app.onReactionAdd)
 	s.AddHandler(app.onReactionRemove)
 }

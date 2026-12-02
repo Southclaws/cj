@@ -30,6 +30,7 @@ type Config struct {
 	ReadmeFileName         string        `split_words:"true" required:"true" default:"README.md"`       // the file name from readme in repository
 
 	DiscordMessageContentEnabled bool `split_words:"true" default:"true"`
+	DiscordGuildMembersEnabled   bool `split_words:"true" default:"false"`
 
 	AdministrativeChannel string `split_words:"true" required:"false"` // DEPRECATED
 	Admin                 string `split_words:"true" required:"false"` // DEPRECATED

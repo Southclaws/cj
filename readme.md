@@ -46,6 +46,10 @@ once Discord restores access.
 While the setting is off, CJ stops replying to the `cj` keyword, moderating ads, and logging new messages.
 Slash commands, scheduled jobs, and chat history still work.
 
+Join greetings and automatic member cache refresh are off by default. To enable them, turn on
+Server Members Intent in the Discord Developer Portal, set `CJ_DISCORD_GUILD_MEMBERS_ENABLED=true`
+in `.env`, and restart CJ.
+
 Now you can build and run the application with `task local`.
 
 ## Contributors ✨

@@ -48,19 +48,21 @@ func (s *gatewayTestStorage) RemoveEmojiReactionFromUser(author, emoji string) e
 
 func TestDiscordMessageContentGateway(t *testing.T) {
 	for _, tc := range []struct {
-		name    string
-		enabled bool
+		name           string
+		messageContent bool
+		guildMembers   bool
 	}{
-		{name: "enabled", enabled: true},
-		{name: "disabled"},
+		{name: "message content only", messageContent: true},
+		{name: "no privileged intents"},
+		{name: "guild members only", guildMembers: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			testDiscordMessageContentGateway(t, tc.enabled)
+			testDiscordMessageContentGateway(t, tc.messageContent, tc.guildMembers)
 		})
 	}
 }
 
-func testDiscordMessageContentGateway(t *testing.T, enabled bool) {
+func testDiscordMessageContentGateway(t *testing.T, messageContent, guildMembers bool) {
 	t.Helper()
 
 	identified := make(chan discordgo.Intent, 1)
@@ -153,7 +155,11 @@ func testDiscordMessageContentGateway(t *testing.T, enabled bool) {
 
 	store := &gatewayTestStorage{}
 	app := App{
-		config:  &types.Config{DiscordMessageContentEnabled: enabled, GuildID: "guild"},
+		config: &types.Config{
+			DiscordMessageContentEnabled: messageContent,
+			DiscordGuildMembersEnabled:   guildMembers,
+			GuildID:                      "guild",
+		},
 		storage: store,
 	}
 	app.configureDiscord(session)
@@ -176,10 +182,13 @@ func testDiscordMessageContentGateway(t *testing.T, enabled bool) {
 		t.Fatal("gateway events were not processed")
 	}
 
-	wantIntents := discordgo.IntentsAllWithoutPrivileged | discordgo.IntentsGuildMembers
+	wantIntents := discordgo.IntentsAllWithoutPrivileged
+	if guildMembers {
+		wantIntents |= discordgo.IntentsGuildMembers
+	}
 	var wantContents []string
 	wantReactions := []string{"add historic-author test", "remove fresh-author test"}
-	if enabled {
+	if messageContent {
 		wantIntents |= discordgo.IntentsMessageContent
 		wantContents = []string{"hello"}
 	}

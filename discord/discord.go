@@ -29,7 +29,9 @@ func New(s *discordgo.Session, c types.Config) (d *Session) {
 		S:      s,
 		Config: c,
 	}
-	s.AddHandler(d.ready)
+	if c.DiscordGuildMembersEnabled {
+		s.AddHandler(d.ready)
+	}
 	return
 }
 
