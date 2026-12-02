@@ -84,7 +84,9 @@ func Start(config *types.Config) {
 	app.extensions = []Extension{
 		app.commandManager,
 		app.heartbeat,
-		&admod.Watcher{},
+	}
+	if config.DiscordMessageContentEnabled {
+		app.extensions = append(app.extensions, &admod.Watcher{})
 	}
 
 	for _, ex := range app.extensions {

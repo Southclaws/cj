@@ -39,6 +39,13 @@ If you don't need a database for your feature, just add `NO_DATABASE=true` to `.
 Finally, the application requires some configuration. Copy the `example.env` to `.env` and modify it to use your token
 and various IDs. Depending on what you're working on, some values won't be necessary.
 
+CJ requests Discord's Message Content Intent by default. If your bot lacks access, set
+`CJ_DISCORD_MESSAGE_CONTENT_ENABLED=false` in `.env` and restart CJ. Set it back to `true` and restart
+once Discord restores access.
+
+While the setting is off, CJ stops replying to the `cj` keyword, moderating ads, and logging new messages.
+Slash commands, scheduled jobs, and chat history still work.
+
 Now you can build and run the application with `task local`.
 
 ## Contributors ✨
