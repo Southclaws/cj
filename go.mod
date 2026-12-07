@@ -10,9 +10,10 @@ replace gopkg.in/russross/blackfriday.v2 => github.com/russross/blackfriday/v2 v
 
 require (
 	github.com/Bios-Marcel/discordemojimap v1.0.1
-	github.com/algolia/algoliasearch-client-go/v4 v4.52.0
+	github.com/algolia/algoliasearch-client-go/v4 v4.53.1
 	github.com/bwmarrin/discordgo v0.29.0
 	github.com/google/go-github/v28 v28.1.1
+	github.com/gorilla/websocket v1.5.3
 	github.com/joho/godotenv v1.5.1
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/kristoisberg/gonesyntees v0.0.0-20190527174556-0595a02f9399
@@ -28,7 +29,6 @@ require (
 
 require (
 	github.com/google/go-querystring v1.2.0 // indirect
-	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/klauspost/compress v1.17.6 // indirect
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/xdg-go/pbkdf2 v1.0.0 // indirect
